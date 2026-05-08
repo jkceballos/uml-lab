@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UML Lab - Tutorial Interactivo de Diagramas</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a1a;--surface:#12122a;--card:#1a1a3e;--border:#2a2a5e;
+  --text:#e0e0f0;--muted:#8888aa;--accent:#7c4dff;--accent2:#00e5ff;
+  --success:#00e676;--warn:#ffab00;--error:#ff5252;
+  --pop:#ff4081;--rock:#ff6d00;--electro:#00e5ff;
+  --uc:#29b6f6;--seq:#f06292;--act:#ffb74d;
+  --font-display:'Outfit',sans-serif;--font-mono:'JetBrains Mono',monospace;
+}
+body{font-family:var(--font-display);background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+a{color:var(--accent2);text-decoration:none}
+
+/* HEADER */
+.hero{text-align:center;padding:3rem 1rem 2rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 50%,rgba(124,77,255,.08) 0%,transparent 50%),radial-gradient(circle at 70% 50%,rgba(0,229,255,.06) 0%,transparent 50%);animation:drift 20s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(2%,-2%)}}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:900;letter-spacing:-.02em;position:relative}
+.hero h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--muted);font-size:1.1rem;margin-top:.5rem;position:relative}
+.badge-row{display:flex;gap:.5rem;justify-content:center;margin-top:1rem;flex-wrap:wrap;position:relative}
+.badge{padding:.3rem .8rem;border-radius:20px;font-size:.75rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.badge-uc{background:rgba(41,182,246,.15);color:var(--uc);border:1px solid rgba(41,182,246,.3)}
+.badge-seq{background:rgba(240,98,146,.15);color:var(--seq);border:1px solid rgba(240,98,146,.3)}
+.badge-act{background:rgba(255,183,77,.15);color:var(--act);border:1px solid rgba(255,183,77,.3)}
+
+/* NAV */
+.nav{display:flex;gap:.5rem;justify-content:center;padding:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;background:rgba(10,10,26,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.nav button{padding:.5rem 1rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-family:var(--font-display);font-size:.8rem;cursor:pointer;transition:all .2s}
+.nav button:hover{border-color:var(--accent);background:rgba(124,77,255,.1)}
+.nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.nav button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.dot-uc{background:var(--uc)}.dot-seq{background:var(--seq)}.dot-act{background:var(--act)}
+
+/* PROGRESS */
+.progress-bar{height:3px;background:var(--border);position:sticky;top:52px;z-index:99}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease;width:0%}
+
+/* MAIN */
+.container{max-width:1100px;margin:0 auto;padding:1rem}
+
+/* SECTION */
+.section{display:none;animation:fadeIn .4s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* CARDS */
+.step-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin:1.5rem 0;position:relative;overflow:hidden}
+.step-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--accent)}
+.step-card.uc::before{background:var(--uc)}
+.step-card.seq::before{background:var(--seq)}
+.step-card.act::before{background:var(--act)}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;font-weight:800;font-size:.85rem;margin-bottom:.75rem}
+.step-num.uc{background:rgba(41,182,246,.15);color:var(--uc)}
+.step-num.seq{background:rgba(240,98,146,.15);color:var(--seq)}
+.step-num.act{background:rgba(255,183,77,.15);color:var(--act)}
+.step-card h3{font-size:1.2rem;font-weight:700;margin-bottom:.5rem}
+.step-card p,.step-card li{color:var(--muted);font-size:.95rem}
+.step-card ul{list-style:none;padding:0}
+.step-card li{padding:.2rem 0}
+.step-card li::before{content:'→ ';color:var(--accent2)}
+
+/* INTERACTIVE EDITOR */
+.editor-wrap{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;min-height:350px}
+@media(max-width:768px){.editor-wrap{grid-template-columns:1fr;min-height:auto}}
+.editor-panel{background:#0d0d20;border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.editor-header{padding:.5rem 1rem;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.editor-header span{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.editor-header .lang{color:var(--accent2)}
+.code-area{flex:1;padding:1rem;font-family:var(--font-mono);font-size:.82rem;line-height:1.7;color:var(--accent2);background:transparent;border:none;resize:none;outline:none;width:100%;min-height:280px;tab-size:4}
+.preview-panel{background:#0d0d20;border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.preview-header{padding:.5rem 1rem;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border)}
+.preview-header span{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.preview-body{flex:1;padding:1rem;overflow:auto;display:flex;align-items:center;justify-content:center;min-height:280px}
+.preview-body svg{max-width:100%;height:auto}
+.preview-body .error{color:var(--error);font-size:.85rem;font-family:var(--font-mono)}
+
+/* HINTS & TIPS */
+.hint-btn{background:rgba(255,171,0,.1);border:1px solid rgba(255,171,0,.3);color:var(--warn);padding:.4rem 1rem;border-radius:8px;font-family:var(--font-display);font-size:.85rem;cursor:pointer;margin:.5rem 0;transition:all .2s}
+.hint-btn:hover{background:rgba(255,171,0,.2)}
+.hint-content{background:rgba(255,171,0,.05);border:1px solid rgba(255,171,0,.15);border-radius:8px;padding:1rem;margin:.5rem 0;font-size:.9rem;color:var(--warn);display:none;animation:fadeIn .3s}
+.hint-content.show{display:block}
+
+.tip-box{background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:8px;padding:1rem;margin:1rem 0;font-size:.9rem;color:var(--accent2)}
+.tip-box strong{color:var(--accent2)}
+
+.success-box{background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.2);border-radius:8px;padding:1rem;margin:1rem 0;color:var(--success);font-size:.9rem}
+
+/* CHECK / VERIFY */
+.verify-btn{background:linear-gradient(135deg,var(--accent),#651fff);border:none;color:#fff;padding:.6rem 1.5rem;border-radius:8px;font-family:var(--font-display);font-weight:600;font-size:.9rem;cursor:pointer;transition:all .2s;margin:.5rem .5rem .5rem 0}
+.verify-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,77,255,.3)}
+.copy-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:.6rem 1.5rem;border-radius:8px;font-family:var(--font-display);font-weight:600;font-size:.9rem;cursor:pointer;transition:all .2s}
+.copy-btn:hover{border-color:var(--accent2)}
+.feedback{padding:.5rem 1rem;border-radius:8px;margin:.5rem 0;font-size:.9rem;display:none}
+.feedback.ok{display:block;background:rgba(0,230,118,.1);color:var(--success);border:1px solid rgba(0,230,118,.2)}
+.feedback.err{display:block;background:rgba(255,82,82,.1);color:var(--error);border:1px solid rgba(255,82,82,.2)}
+
+/* PROJECT SWITCH */
+.project-switch{display:flex;gap:.5rem;margin:1rem 0}
+.project-btn{flex:1;padding:.8rem;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font-display);font-size:.95rem;font-weight:600;cursor:pointer;transition:all .2s;text-align:center}
+.project-btn:hover{border-color:var(--accent)}
+.project-btn.active{border-color:var(--accent);background:rgba(124,77,255,.1)}
+.project-btn .emoji{font-size:1.5rem;display:block;margin-bottom:.3rem}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;margin:.5rem 0;font-size:.85rem}
+th{background:rgba(124,77,255,.15);color:var(--accent);padding:.5rem;text-align:left;font-weight:600;border:1px solid var(--border)}
+td{padding:.5rem;border:1px solid var(--border);color:var(--muted)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🧪 <span>UML Lab</span></h1>
+  <p>Tutorial interactivo — Construye diagramas UML en tiempo real</p>
+  <div class="badge-row">
+    <span class="badge badge-uc">👤 Casos de Uso</span>
+    <span class="badge badge-seq">🔄 Secuencia</span>
+    <span class="badge badge-act">➡️ Actividades</span>
+  </div>
+</div>
+
+<nav class="nav" id="nav"></nav>
+<div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+<div class="container" id="app"></div>
+
+<script>
+mermaid.initialize({ startOnLoad: false, theme: 'dark', themeVariables: {
+  primaryColor: '#7c4dff', primaryTextColor: '#e0e0f0', primaryBorderColor: '#5c6bc0',
+  lineColor: '#8888aa', secondaryColor: '#1a1a3e', tertiaryColor: '#12122a',
+  fontSize: '14px'
+}});
+
+// ════════════════════════════════════════
+// DATA: All exercises
+// ════════════════════════════════════════
+
+const exercises = [
+
+// ── 1. CASOS DE USO: HUELLITAS ──
+{
+  id: 'uc-huellitas', section: 'uc', project: 'huellitas',
+  title: '👤 Casos de Uso — Huellitas',
+  steps: [
+    { type: 'info', title: '¿Qué vamos a construir?', body: `Vamos a crear el diagrama de casos de uso de la Veterinaria Huellitas usando PlantUML.<br><br>Recuerden: los casos de uso responden la pregunta <strong>¿QUÉ puede hacer el usuario con el sistema?</strong><br><br>Cada óvalo del diagrama corresponde a una opción del menú de VeterinariaApp.java.` },
+    { type: 'editor', title: 'Paso 1: El actor y el sistema',
+      instruction: 'Empecemos con lo básico: un actor y un caso de uso dentro del rectángulo del sistema. Completen los espacios marcados con <code>___</code>.',
+      template: `graph LR
+    subgraph "Veterinaria Huellitas"
+        UC1(("___"))
+    end
+    ___["🧑 Recepcionista"] --> UC1`,
+      solution: `graph LR
+    subgraph "Veterinaria Huellitas"
+        UC1(("Registrar mascota"))
+    end
+    Actor["🧑 Recepcionista"] --> UC1`,
+      hint: 'El primer caso de uso es "Registrar mascota". El actor se define con un nombre entre corchetes y comillas.',
+      check: ['Registrar mascota', 'Recepcionista'] },
+    { type: 'editor', title: 'Paso 2: Todos los casos de uso',
+      instruction: 'Ahora agreguen los 5 casos de uso del menú de Huellitas. Completen los nombres que faltan.',
+      template: `graph LR
+    subgraph "Veterinaria Huellitas"
+        UC1(("Registrar mascota"))
+        UC2(("___"))
+        UC3(("___"))
+        UC4(("Actualizar vacunación"))
+        UC5(("___"))
+    end
+    A["🧑 Recepcionista"] --> UC1
+    A --> UC2
+    A --> UC3
+    A --> UC4
+    A --> UC5`,
+      solution: `graph LR
+    subgraph "Veterinaria Huellitas"
+        UC1(("Registrar mascota"))
+        UC2(("Listar mascotas"))
+        UC3(("Buscar por nombre"))
+        UC4(("Actualizar vacunación"))
+        UC5(("Ver estadísticas"))
+    end
+    A["🧑 Recepcionista"] --> UC1
+    A --> UC2
+    A --> UC3
+    A --> UC4
+    A --> UC5`,
+      hint: 'Las opciones del menú son: Registrar mascota, Listar mascotas, Buscar por nombre, Actualizar vacunación, Ver estadísticas.',
+      check: ['Listar mascotas', 'Buscar por nombre', 'estadísticas'] },
+  ]
+},
+
+// ── 2. CASOS DE USO: GAMEVAULT ──
+{
+  id: 'uc-gamevault', section: 'uc', project: 'gamevault',
+  title: '👤 Casos de Uso — GameVault',
+  steps: [
+    { type: 'editor', title: 'GameVault con «include»',
+      instruction: 'GameVault tiene 7 funcionalidades + "Validar datos" como include. Los 3 registros SIEMPRE incluyen validar datos. Completen los casos de uso y las relaciones include que faltan.',
+      template: `graph LR
+    subgraph "GameVault"
+        UC1(("Registrar juego Consola"))
+        UC2(("Registrar juego PC"))
+        UC3(("___"))
+        UC4(("Listar todos"))
+        UC5(("___"))
+        UC6(("Filtrar por precio"))
+        UC7(("___"))
+        UC8(("Validar datos"))
+    end
+    A["🧑 Administrador"] --> UC1
+    A --> UC2
+    A --> UC3
+    A --> UC4
+    A --> UC5
+    A --> UC6
+    A --> UC7
+    UC1 -.->|"≪include≫"| UC8
+    UC2 -.->|"≪include≫"| ___
+    ___ -.->|"≪include≫"| UC8`,
+      solution: `graph LR
+    subgraph "GameVault"
+        UC1(("Registrar juego Consola"))
+        UC2(("Registrar juego PC"))
+        UC3(("Registrar juego Móvil"))
+        UC4(("Listar todos"))
+        UC5(("Buscar por título"))
+        UC6(("Filtrar por precio"))
+        UC7(("Ver estadísticas"))
+        UC8(("Validar datos"))
+    end
+    A["🧑 Administrador"] --> UC1
+    A --> UC2
+    A --> UC3
+    A --> UC4
+    A --> UC5
+    A --> UC6
+    A --> UC7
+    UC1 -.->|"≪include≫"| UC8
+    UC2 -.->|"≪include≫"| UC8
+    UC3 -.->|"≪include≫"| UC8`,
+      hint: 'Faltan: "Registrar juego Móvil", "Buscar por título", "Ver estadísticas". Los 3 registros apuntan a UC8 con include.',
+      check: ['Móvil', 'título', 'estadísticas', 'UC3'] },
+  ]
+},
+
+// ── 3. SECUENCIA: HUELLITAS ──
+{
+  id: 'seq-huellitas', section: 'seq', project: 'huellitas',
+  title: '🔄 Secuencia — Registrar mascota',
+  steps: [
+    { type: 'info', title: '¿Qué vamos a construir?', body: `Un diagrama de secuencia muestra <strong>CÓMO los objetos se comunican</strong> para realizar una funcionalidad.<br><br>Vamos a modelar el caso de uso "Registrar mascota": desde que el usuario elige la opción hasta que ve la confirmación.<br><br>Cada flecha = una línea de código Java real.` },
+    { type: 'editor', title: 'Paso 1: Participantes y primer mensaje',
+      instruction: 'Definan los participantes y el primer intercambio. Completen los nombres.',
+      template: `sequenceDiagram
+    actor U as ___
+    participant App as VeterinariaApp
+    participant M as ___
+    participant AL as ArrayList
+
+    U->>App: Selecciona opción 1
+    App-->>U: Solicita datos`,
+      solution: `sequenceDiagram
+    actor U as Recepcionista
+    participant App as VeterinariaApp
+    participant M as Mascota
+    participant AL as ArrayList
+
+    U->>App: Selecciona opción 1
+    App-->>U: Solicita datos`,
+      hint: 'El actor es "Recepcionista" y el participante M es "Mascota" (la clase que se va a instanciar).',
+      check: ['Recepcionista', 'Mascota'] },
+    { type: 'editor', title: 'Paso 2: Crear el objeto y validar',
+      instruction: 'Ahora el usuario envía los datos, la App crea el objeto y el constructor valida con los setters. Completen las líneas que faltan.',
+      template: `sequenceDiagram
+    actor U as Recepcionista
+    participant App as VeterinariaApp
+    participant M as Mascota
+    participant AL as ArrayList
+
+    U->>App: Selecciona opción 1
+    App-->>U: Solicita datos
+    U->>App: Ingresa nombre, especie, edad...
+
+    App->>M: new Mascota(nombre, especie, ...)
+    activate M
+    M->>M: ___
+    Note right of M: Valida 0-360
+    M->>M: ___
+    Note right of M: Valida 0.1-200
+    deactivate M
+
+    App->>AL: mascotas.___
+    App-->>U: Muestra confirmación`,
+      solution: `sequenceDiagram
+    actor U as Recepcionista
+    participant App as VeterinariaApp
+    participant M as Mascota
+    participant AL as ArrayList
+
+    U->>App: Selecciona opción 1
+    App-->>U: Solicita datos
+    U->>App: Ingresa nombre, especie, edad...
+
+    App->>M: new Mascota(nombre, especie, ...)
+    activate M
+    M->>M: setEdadMeses(edad)
+    Note right of M: Valida 0-360
+    M->>M: setPesoKg(peso)
+    Note right of M: Valida 0.1-200
+    deactivate M
+
+    App->>AL: mascotas.add(nueva)
+    App-->>U: Muestra confirmación`,
+      hint: 'Los automensajes del constructor son setEdadMeses(edad) y setPesoKg(peso). El ArrayList usa .add(nueva).',
+      check: ['setEdadMeses', 'setPesoKg', 'add'] },
+  ]
+},
+
+// ── 4. SECUENCIA: GAMEVAULT ──
+{
+  id: 'seq-gamevault', section: 'seq', project: 'gamevault',
+  title: '🔄 Secuencia — Buscar por título',
+  steps: [
+    { type: 'editor', title: 'Secuencia con loop y alt',
+      instruction: 'Modelen la búsqueda por título en GameVault. Incluyan el loop para recorrer el catálogo y el alt para los dos resultados posibles. Completen lo que falta.',
+      template: `sequenceDiagram
+    actor U as Administrador
+    participant App as GameVaultApp
+    participant AL as ArrayList
+    participant V as Videojuego
+
+    U->>App: Selecciona opción 5
+    App-->>U: Pide título a buscar
+    U->>App: Escribe "god"
+
+    loop Para cada juego en catálogo
+        App->>AL: get(i)
+        AL-->>App: objeto Videojuego
+        App->>V: ___
+        V-->>App: "God of War"
+        App->>App: contains("god")?
+    end
+
+    alt Se encontraron resultados
+        App-->>U: ___
+    ___ No se encontró nada
+        App-->>U: ___
+    end`,
+      solution: `sequenceDiagram
+    actor U as Administrador
+    participant App as GameVaultApp
+    participant AL as ArrayList
+    participant V as Videojuego
+
+    U->>App: Selecciona opción 5
+    App-->>U: Pide título a buscar
+    U->>App: Escribe "god"
+
+    loop Para cada juego en catálogo
+        App->>AL: get(i)
+        AL-->>App: objeto Videojuego
+        App->>V: getTitulo()
+        V-->>App: "God of War"
+        App->>App: contains("god")?
+    end
+
+    alt Se encontraron resultados
+        App-->>U: Muestra juegos encontrados
+    else No se encontró nada
+        App-->>U: No se encontraron resultados
+    end`,
+      hint: 'El getter es getTitulo(). La alternativa usa "else" en Mermaid. Las respuestas son "Muestra juegos encontrados" y "No se encontraron resultados".',
+      check: ['getTitulo', 'else', 'encontraron'] },
+  ]
+},
+
+// ── 5. ACTIVIDADES: HUELLITAS ──
+{
+  id: 'act-huellitas', section: 'act', project: 'huellitas',
+  title: '➡️ Actividades — Registrar mascota',
+  steps: [
+    { type: 'info', title: '¿Qué vamos a construir?', body: `El diagrama de actividades muestra el <strong>FLUJO PASO A PASO</strong> de un proceso, como un diagrama de flujo con notación UML.<br><br>Cada rectángulo es un paso del código, cada rombo es un if/else.<br><br>Vamos a modelar el flujo de registrarMascota() en Huellitas.` },
+    { type: 'editor', title: 'Paso 1: El flujo básico',
+      instruction: 'Construyan el flujo principal de registrar mascota. Completen las acciones que faltan.',
+      template: `flowchart TD
+    A([Inicio]) --> B[Mostrar menú]
+    B --> C[Usuario elige opción 1]
+    C --> D[___]
+    D --> E[Crear objeto: new Mascota]
+    E --> F{¿Datos válidos?}
+    F -->|Sí| G[Asignar valor]
+    F -->|No| H[___]
+    G --> I[___]
+    H --> I
+    I --> J[Mostrar confirmación]
+    J --> K([Fin])`,
+      solution: `flowchart TD
+    A([Inicio]) --> B[Mostrar menú]
+    B --> C[Usuario elige opción 1]
+    C --> D[Pedir datos por teclado]
+    D --> E[Crear objeto: new Mascota]
+    E --> F{¿Datos válidos?}
+    F -->|Sí| G[Asignar valor]
+    F -->|No| H[Mostrar error y asignar default]
+    G --> I[Agregar al ArrayList]
+    H --> I
+    I --> J[Mostrar confirmación]
+    J --> K([Fin])`,
+      hint: 'Las acciones faltantes son: "Pedir datos por teclado", "Mostrar error y asignar default", "Agregar al ArrayList".',
+      check: ['Pedir datos', 'error', 'ArrayList'] },
+  ]
+},
+
+// ── 6. ACTIVIDADES: GAMEVAULT ──
+{
+  id: 'act-gamevault', section: 'act', project: 'gamevault',
+  title: '➡️ Actividades — Menú principal GameVault',
+  steps: [
+    { type: 'editor', title: 'Flujo del menú completo',
+      instruction: 'Modelen el flujo principal del main de GameVault. Completen las ramas que faltan del switch.',
+      template: `flowchart TD
+    A([Inicio]) --> B[Mostrar bienvenida]
+    B --> C[Mostrar menú]
+    C --> D[Leer opción]
+    D --> E{Opción elegida}
+
+    E -->|1,2,3| F[Pedir datos base]
+    F --> G[Pedir datos específicos]
+    G --> H[Crear objeto con new + super]
+    H --> I[Agregar al ArrayList]
+    I --> C
+
+    E -->|4| J[___]
+    J --> C
+
+    E -->|5| K[Pedir título a buscar]
+    K --> L[Recorrer y comparar]
+    L --> M{___}
+    M -->|Sí| N[Mostrar resultados]
+    M -->|No| O[___]
+    N --> C
+    O --> C
+
+    E -->|7| P[___]
+    P --> C
+
+    E -->|0| Q([Fin])`,
+      solution: `flowchart TD
+    A([Inicio]) --> B[Mostrar bienvenida]
+    B --> C[Mostrar menú]
+    C --> D[Leer opción]
+    D --> E{Opción elegida}
+
+    E -->|1,2,3| F[Pedir datos base]
+    F --> G[Pedir datos específicos]
+    G --> H[Crear objeto con new + super]
+    H --> I[Agregar al ArrayList]
+    I --> C
+
+    E -->|4| J[Recorrer ArrayList e imprimir cada juego]
+    J --> C
+
+    E -->|5| K[Pedir título a buscar]
+    K --> L[Recorrer y comparar]
+    L --> M{Encontró resultados?}
+    M -->|Sí| N[Mostrar resultados]
+    M -->|No| O[Mostrar: No se encontró]
+    N --> C
+    O --> C
+
+    E -->|7| P[Calcular y mostrar estadísticas]
+    P --> C
+
+    E -->|0| Q([Fin])`,
+      hint: 'Opción 4 = "Recorrer ArrayList e imprimir cada juego". La decisión de búsqueda es "Encontró resultados?". Opción 7 = "Calcular y mostrar estadísticas". El else = "Mostrar: No se encontró".',
+      check: ['Recorrer', 'Encontró', 'estadísticas', 'No se encontró'] },
+  ]
+},
+
+]; // end exercises
+
+// ════════════════════════════════════════
+// APP ENGINE
+// ════════════════════════════════════════
+
+let currentExercise = 0;
+let currentStep = 0;
+let completedSteps = new Set();
+
+function renderNav() {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = exercises.map((ex, i) => {
+    const dotClass = ex.section === 'uc' ? 'dot-uc' : ex.section === 'seq' ? 'dot-seq' : 'dot-act';
+    const active = i === currentExercise ? 'active' : '';
+    const emoji = ex.section === 'uc' ? '👤' : ex.section === 'seq' ? '🔄' : '➡️';
+    const proj = ex.project === 'huellitas' ? '🐾' : '🎮';
+    return `<button class="${active}" onclick="goToExercise(${i})"><span class="dot ${dotClass}"></span>${proj} ${ex.section.toUpperCase()}</button>`;
+  }).join('');
+}
+
+function updateProgress() {
+  const total = exercises.reduce((s, e) => s + e.steps.length, 0);
+  const pct = (completedSteps.size / total) * 100;
+  document.getElementById('progress').style.width = pct + '%';
+}
+
+function goToExercise(idx) {
+  currentExercise = idx;
+  currentStep = 0;
+  render();
+}
+
+function nextStep() {
+  const ex = exercises[currentExercise];
+  if (currentStep < ex.steps.length - 1) {
+    currentStep++;
+    render();
+  } else if (currentExercise < exercises.length - 1) {
+    currentExercise++;
+    currentStep = 0;
+    render();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function renderMermaid(code, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  try {
+    const { svg } = await mermaid.render('mmd-' + containerId + '-' + Date.now(), code);
+    container.innerHTML = svg;
+  } catch (e) {
+    container.innerHTML = `<div class="error">⚠️ Error en el diagrama. Revisa la sintaxis.<br><br>${e.message || ''}</div>`;
+  }
+}
+
+function render() {
+  renderNav();
+  updateProgress();
+  const ex = exercises[currentExercise];
+  const step = ex.steps[currentStep];
+  const app = document.getElementById('app');
+
+  // Step counter
+  const stepCounter = `<div style="color:var(--muted);font-size:.85rem;margin-bottom:.5rem">
+    ${ex.title} — Paso ${currentStep + 1} de ${ex.steps.length}
+  </div>`;
+
+  if (step.type === 'info') {
+    app.innerHTML = `
+      ${stepCounter}
+      <div class="step-card ${ex.section}">
+        <div class="step-num ${ex.section}">${currentStep + 1}</div>
+        <h3>${step.title}</h3>
+        <div style="margin-top:.75rem;color:var(--muted);line-height:1.8">${step.body}</div>
+      </div>
+      <button class="verify-btn" onclick="markAndNext()">Continuar →</button>
+    `;
+  } else if (step.type === 'editor') {
+    const editorId = `editor-${currentExercise}-${currentStep}`;
+    const previewId = `preview-${currentExercise}-${currentStep}`;
+    app.innerHTML = `
+      ${stepCounter}
+      <div class="step-card ${ex.section}">
+        <div class="step-num ${ex.section}">${currentStep + 1}</div>
+        <h3>${step.title}</h3>
+        <p style="margin:.5rem 0">${step.instruction}</p>
+      </div>
+
+      <div class="editor-wrap">
+        <div class="editor-panel">
+          <div class="editor-header"><span>Código Mermaid</span><span class="lang">editable</span></div>
+          <textarea class="code-area" id="${editorId}" spellcheck="false">${step.template}</textarea>
+        </div>
+        <div class="preview-panel">
+          <div class="preview-header"><span>Vista previa</span></div>
+          <div class="preview-body" id="${previewId}"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center">
+        <button class="verify-btn" onclick="verifyStep()">✅ Verificar</button>
+        <button class="verify-btn" style="background:linear-gradient(135deg,#00c853,#00e676)" onclick="showSolution()">👁️ Ver solución</button>
+        <button class="hint-btn" onclick="toggleHint()">💡 Pista</button>
+        <button class="copy-btn" onclick="copyCode()">📋 Copiar código</button>
+      </div>
+      <div class="hint-content" id="hint-box">${step.hint || ''}</div>
+      <div class="feedback" id="feedback"></div>
+
+      <div class="tip-box" style="margin-top:1rem">
+        <strong>💡 Tip:</strong> Edita el código a la izquierda y presiona <strong>Verificar</strong> para actualizar el diagrama. Reemplaza los <code>___</code> con los valores correctos.
+      </div>
+    `;
+    // Initial render
+    setTimeout(() => renderMermaid(step.template, previewId), 300);
+    // Live preview on typing
+    const textarea = document.getElementById(editorId);
+    let debounce;
+    textarea.addEventListener('input', () => {
+      clearTimeout(debounce);
+      debounce = setTimeout(() => renderMermaid(textarea.value, previewId), 600);
+    });
+  }
+}
+
+function verifyStep() {
+  const ex = exercises[currentExercise];
+  const step = ex.steps[currentStep];
+  const editorId = `editor-${currentExercise}-${currentStep}`;
+  const previewId = `preview-${currentExercise}-${currentStep}`;
+  const textarea = document.getElementById(editorId);
+  const code = textarea.value;
+  const fb = document.getElementById('feedback');
+
+  // Render diagram
+  renderMermaid(code, previewId);
+
+  // Check keywords
+  if (step.check) {
+    const missing = step.check.filter(kw => !code.toLowerCase().includes(kw.toLowerCase()));
+    if (missing.length === 0) {
+      fb.className = 'feedback ok';
+      fb.innerHTML = '🎉 ¡Correcto! El diagrama tiene todos los elementos necesarios. <button class="verify-btn" style="margin-left:1rem;padding:.3rem 1rem;font-size:.8rem" onclick="markAndNext()">Siguiente →</button>';
+      completedSteps.add(`${currentExercise}-${currentStep}`);
+      updateProgress();
+    } else {
+      fb.className = 'feedback err';
+      fb.innerHTML = `⚠️ Faltan elementos. Revisa que el diagrama incluya: ${missing.map(m => `<strong>"${m}"</strong>`).join(', ')}`;
+    }
+  }
+}
+
+function showSolution() {
+  const ex = exercises[currentExercise];
+  const step = ex.steps[currentStep];
+  const editorId = `editor-${currentExercise}-${currentStep}`;
+  const previewId = `preview-${currentExercise}-${currentStep}`;
+  const textarea = document.getElementById(editorId);
+  textarea.value = step.solution;
+  renderMermaid(step.solution, previewId);
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ok';
+  fb.innerHTML = '👁️ Solución cargada. Estudia el código y cuando lo entiendas, avanza. <button class="verify-btn" style="margin-left:1rem;padding:.3rem 1rem;font-size:.8rem" onclick="markAndNext()">Siguiente →</button>';
+  completedSteps.add(`${currentExercise}-${currentStep}`);
+  updateProgress();
+}
+
+function markAndNext() {
+  completedSteps.add(`${currentExercise}-${currentStep}`);
+  updateProgress();
+  nextStep();
+}
+
+function toggleHint() {
+  const h = document.getElementById('hint-box');
+  h.classList.toggle('show');
+}
+
+function copyCode() {
+  const editorId = `editor-${currentExercise}-${currentStep}`;
+  const textarea = document.getElementById(editorId);
+  navigator.clipboard.writeText(textarea.value).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    const orig = btn.textContent;
+    btn.textContent = '✅ Copiado!';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+// Init
+render();
+</script>
+
+</body>
+</html>
